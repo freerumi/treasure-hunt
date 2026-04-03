@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>비밀의 보물을 찾아라</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600&family=Share+Tech+Mono&display=swap');
+    * { box-sizing: border-box; } 
+    body { margin: 0; background: radial-gradient(ellipse at 50% -5%, #1c1050 0%, #07071a 62%); min-height: 100vh; font-family: 'Noto Sans KR', sans-serif; color: #fff; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+    .jua { font-family: 'Jua', sans-serif !important; }
+    .mono { font-family: 'Share Tech Mono', monospace !important; }
+    
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(15px) } to { opacity: 1; transform: translateY(0) } }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(-5deg) } 50% { transform: translateY(-12px) rotate(5deg) } }
+    @keyframes bounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+    @keyframes shake { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-7px) } 40%, 80% { transform: translateX(7px) } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.78) } to { opacity: 1; transform: scale(1) } }
+    @keyframes urg { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
+    @keyframes twinkle { 0%, 100% { opacity: 0.05 } 50% { opacity: 0.55 } }
+    
+    .au { animation: fadeUp .45s ease both; }
+    .af { animation: float 3s ease-in-out infinite; }
+    .ab { animation: bounce .9s ease infinite; }
+    .as { animation: shake .4s ease; }
+    .ap { animation: popIn .32s cubic-bezier(.175,.885,.32,1.275) both; }
+    .urg { animation: urg .65s ease infinite; }
+    
+    .btn { transition: transform .13s, opacity .13s; cursor: pointer; outline: none; }
+    .btn:active { transform: scale(0.93) !important; }
+    input { outline: none; }
+    ::-webkit-scrollbar { width: 4px }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 2px }
+
+    #app-container { max-width: 440px; width: 100%; padding: 20px 16px 36px; position: relative; z-index: 1; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  </style>
+</head>
+<body>
+
+  <div id="stars"></div>
+
+  <div id="app-container">
+    <div id="screen-start" class="screen au">
+      <div style="text-align:center; margin-top:32px;">
+        <div class="af" style="font-size:54px; margin-bottom:10px; display:block;">🗝️</div>
+        <h1 class="jua" style="font-size:28px; line-height:1.35; margin-bottom:8px; background:linear-gradient(130deg,#f5c842,#ff9a3c); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">비밀의 보물을 찾아라</h1>
+        <p style="color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:20px;">6개의 방에서 단서를 모아 최후의 비밀번호를 해독하라!</p>
+        
+        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:14px 16px; margin-bottom:14px; text-align:left;" id="start-room-list">
+          <div style="font-size:10px; color:rgba(255,255,255,0.33); text-transform:uppercase; letter-spacing:2px; margin-bottom:10px;">🗺 탐험 경로</div>
+          </div>
+
+        <div style="background:rgba(245,200,66,0.07); border:1px solid rgba(245,200,66,0.18); border-radius:12px; padding:12px; margin-bottom:20px; font-size:13px; color:rgba(255,255,255,0.55); line-height:1.7; text-align:left;">
+          ⏱ 방마다 제한시간 <span style="color:#f5c842; font-weight:600;">5분</span>! 시간 초과 시 게임이 멈춰.<br/>
+          🧠 마지막엔 6개의 조각으로 수식을 계산해야 해!
+        </div>
+        <button class="btn jua" onclick="startGame()" style="width:100%; padding:18px; border-radius:18px; border:none; background:linear-gradient(135deg,#f5c842,#ff9a3c); color:#1a0a00; font-size:20px; box-shadow:0 4px 28px rgba(245,200,66,0.38);">🚀 탐험 시작!</button>
+      </div>
+    </div>
+
+    <div id="screen-room" class="screen au">
+      <div id="progress-bar" style="display:flex; gap:5px; margin-bottom:10px; justify-content:center;"></div>
+      
+      <div style="display:flex; align-items:center; gap:8px; justify-content:center; margin-bottom:10px;">
+        <svg width="40" height="40" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
+          <circle id="timer-ring" cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="94.24" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .9s linear"/>
+        </svg>
+        <span id="timer-text" class="jua" style="font-size:22px;">05:00</span>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:16px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <div id="room-icon-box" style="width:48px; height:48px; border-radius:14px; font-size:22px; flex-shrink:0; display:flex; align-items:center; justify-content:center;"></div>
+          <div>
+            <div id="room-index-text" style="font-size:10px; color:rgba(255,255,255,0.33); letter-spacing:2px; text-transform:uppercase; margin-bottom:1px;"></div>
+            <div id="room-name" class="jua" style="font-size:20px;"></div>
+          </div>
+        </div>
+        <div id="mission-box" style="background:rgba(255,255,255,0.05); border-radius:12px; padding:12px; border-left:3px solid #fff;">
+          <div id="mission-title" style="font-size:9px; text-transform:uppercase; letter-spacing:2px; margin-bottom:5px;">📋 미션</div>
+          <div id="room-mission" style="font-size:13px; line-height:1.88; color:rgba(255,255,255,0.9); white-space:pre-line;"></div>
+        </div>
+        
+        <div id="step1-correct" class="au" style="display:none; background:rgba(255,255,255,0.05); border-radius:11px; padding:12px; margin-top:10px; font-size:13px; line-height:1.8; color:rgba(255,255,255,0.9); white-space:pre-line;"></div>
+      </div>
+
+      <div id="hints-container" style="margin-bottom:10px;"></div>
+
+      <div id="interaction-area"></div>
+      
+    </div>
+
+    <div id="screen-password" class="screen au">
+      <div style="text-align:center;">
+        <div style="font-size:40px; margin-bottom:8px;">🔐</div>
+        <h2 class="jua" style="font-size:22px; margin-bottom:6px;">최후의 관문</h2>
+        <p style="color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;">수집한 조각으로 수식을 계산하면 비밀번호가 나와!</p>
+        
+        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:14px; margin-bottom:20px;">
+          <div style="background:rgba(0,0,0,0.28); border-radius:12px; padding:20px; font-family:'Jua',sans-serif; line-height:2; color:rgba(255,255,255,0.82);">
+            <div style="font-size:9px; color:rgba(255,255,255,0.3); letter-spacing:1.5px; margin-bottom:8px; text-transform:uppercase;">수식</div>
+            <div style="font-size:14px;">(조각4 × 조각5 × 조각6)</div>
+            <div style="font-size:12px; color:rgba(255,255,255,0.35); margin:2px 0;">−</div>
+            <div style="font-size:14px;">(조각1 × 조각2 × 조각3)</div>
+          </div>
+        </div>
+
+        <div id="pin-dots" style="display:flex; gap:10px; justify-content:center; margin-bottom:18px;"></div>
+        
+        <div id="keypad" style="display:grid; grid-template-columns:repeat(3,1fr); gap:7px;"></div>
+      </div>
+    </div>
+
+    <div id="screen-success" class="screen au">
+      <div style="text-align:center; margin-top:36px;">
+        <div class="ab" style="font-size:62px; margin-bottom:10px; display:block;">🎉</div>
+        <h2 class="jua" style="font-size:28px; margin-bottom:8px; background:linear-gradient(135deg,#f5c842,#ff9a3c,#ff6b9d); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">정답이야! 축하해!</h2>
+        <p style="color:rgba(255,255,255,0.5); margin-bottom:18px; font-size:14px;">🏆 보물찾기 천재답게 완벽하게 해독했어!</p>
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.13); border-radius:20px; padding:22px; font-size:17px; line-height:1.9; color:rgba(255,255,255,0.95); margin-bottom:20px;">
+          🎁 선물은 빨간색 서랍장에 숨겨져 있어요!
+        </div>
+        <button class="btn" onclick="goToStart()" style="padding:11px 24px; border-radius:12px; border:1px solid rgba(255,255,255,0.13); background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); font-size:13px;">🔄 처음으로</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === 데이터 정의 ===
+    const PASSWORD = "206370";
+    const ROOMS = [
+      { id:1, name:"이모방", icon:"🌸", color:"#ff6b9d", glow:"rgba(255,107,157,0.35)", type:"two_step", mission:"스크루지 77:20", hints:["찰스 디킨스","크리스마스"], step1Label:"찾은 숫자 입력", step1Answer:"1800", step1Correct:"잘 찾았어! 이제 각 자리 숫자를 모두 더해봐!\n✏️  1 + 8 + 0 + 0 = ?", step2Label:"계산 결과 입력", step2Answer:"9", piece:9 },
+      { id:2, name:"삼촌방", icon:"🎮", color:"#4ecdc4", glow:"rgba(78,205,196,0.35)", type:"text", mission:"소주, 콩쥐 팥쥐", hints:[], label:"x의 값 입력", answer:"4", piece:4 },
+      { id:3, name:"거실", icon:"📺", color:"#ffd93d", glow:"rgba(255,217,61,0.35)", type:"text", mission:"좌표: (3, 3) ➡ ★", hints:[], label:"★ 칸의 숫자 입력", answer:"5", piece:5 },
+      { id:4, name:"할머니·할아버지방", icon:"🌙", color:"#a8e6cf", glow:"rgba(168,230,207,0.35)", type:"two_step", mission:"침대, 하양, 하트", hints:["모르겠으면 아빠 찬스."], step1Label:"종이의 정답(연도) 입력", step1Answer:"1592", step1Correct:"정확해! 이제 각 자리 숫자를 모두 더해봐!\n✏️  1 + 5 + 9 + 2 = ?", step2Label:"계산 결과 입력", step2Answer:"17", piece:17 },
+      { id:5, name:"주방", icon:"🍳", color:"#ff9a3c", glow:"rgba(255,154,60,0.35)", type:"text", mission:"키워드: 🌹 장미  /  2025년  /  3×4  /  장소", hints:[], label:"장소 이름 입력 (한글)", answer:"하롱베이", piece:2025 },
+      { id:6, name:"베란다", icon:"🌿", color:"#6bcb77", glow:"rgba(107,203,119,0.35)", type:"text", mission:"돈데기리기리, 돈데크만, 보리차", hints:[], label:"해독된 질문의 답(숫자) 입력", answer:"6", piece:6 }
+    ];
+
+    // === 상태 변수 ===
+    let ri = 0;
+    let hints = 0;
+    let step = 1;
+    let s1ok = false;
+    let solved = false;
+    let isTimeOver = false;
+    let pieces = [];
+    let sec = 300;
+    let timerInterval = null;
+    let pin = "";
+
+    // === 유틸 함수 ===
+    function hexToRgb(hex) {
+      return `${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)}`;
+    }
+
+    function switchScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + screenId).classList.add('active');
+    }
+
+    // === 별 배경 생성 ===
+    function createStars() {
+      const container = document.getElementById('stars');
+      let html = '';
+      for(let i=0; i<55; i++) {
+        const l = `${(i*37.7)%100}%`, t = `${(i*53.1)%100}%`;
+        const s = `${i%5===0 ? 3 : i%3===0 ? 2 : 1.5}px`;
+        const dur = `${2+(i%4)}s`, d = `${(i*0.31)%3}s`;
+        const o = 0.04 + (i%5)*0.055;
+        html += `<div style="position:absolute; left:${l}; top:${t}; width:${s}; height:${s}; border-radius:50%; background:#fff; opacity:${o}; animation:twinkle ${dur} ease-in-out ${d} infinite;"></div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    // === 초기화 렌더링 ===
+    function initStartScreen() {
+      const list = document.getElementById('start-room-list');
+      let html = list.innerHTML; // 헤더 유지
+      ROOMS.forEach((r, i) => {
+        const mb = i < 5 ? 7 : 0;
+        const rgb = hexToRgb(r.color);
+        html += `<div style="display:flex; align-items:center; gap:9px; margin-bottom:${mb}px;">
+          <div style="width:30px; height:30px; border-radius:9px; font-size:15px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:rgba(${rgb},0.14); border:1px solid rgba(${rgb},0.28);">${r.icon}</div>
+          <span style="font-size:13px; color:rgba(255,255,255,0.7);">방 ${i+1}. ${r.name}</span>
+        </div>`;
+      });
+      list.innerHTML = html;
+      createStars();
+      switchScreen('start');
+    }
+
+    // === 타이머 ===
+    function updateTimerUI() {
+      const room = ROOMS[ri];
+      const timerRing = document.getElementById('timer-ring');
+      const timerText = document.getElementById('timer-text');
+      
+      const pct = sec / 300;
+      const C = 2 * Math.PI * 15; // 94.24
+      const u = sec <= 60;
+      const m = Math.floor(sec/60);
+      const s = sec%60;
+      
+      timerRing.style.strokeDashoffset = C * (1 - pct);
+      timerRing.style.stroke = u ? "#ff4757" : room.color;
+      timerText.style.color = u ? "#ff4757" : room.color;
+      timerText.innerText = `${m}:${String(s).padStart(2,'0')}`;
+      
+      if(u) timerText.classList.add('urg'); else timerText.classList.remove('urg');
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      sec = 300;
+      isTimeOver = false;
+      updateTimerUI();
+      
+      timerInterval = setInterval(() => {
+        sec--;
+        if(sec <= 0) {
+          clearInterval(timerInterval);
+          sec = 0;
+          isTimeOver = true;
+          renderInteractionArea();
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+
+    // === 방 화면 렌더링 ===
+    function renderRoom() {
+      const room = ROOMS[ri];
+      const rgb = hexToRgb(room.color);
+      
+      // 진행 바
+      let pbHtml = '';
+      ROOMS.forEach((r, i) => {
+        const bg = i < ri ? "#f5c842" : i === ri ? room.color : "rgba(255,255,255,0.12)";
+        const shadow = i === ri ? `0 0 10px ${room.glow}` : "none";
+        pbHtml += `<div style="flex:1; height:5px; border-radius:3px; max-width:44px; transition:all .4s; background:${bg}; box-shadow:${shadow};"></div>`;
+      });
+      document.getElementById('progress-bar').innerHTML = pbHtml;
+
+      // 상단 정보
+      const iconBox = document.getElementById('room-icon-box');
+      iconBox.innerText = room.icon;
+      iconBox.style.background = `rgba(${rgb},0.18)`;
+      iconBox.style.border = `1px solid rgba(${rgb},0.3)`;
+      
+      document.getElementById('room-index-text').innerText = `방 ${ri+1} / ${ROOMS.length}`;
+      
+      const nameEl = document.getElementById('room-name');
+      nameEl.innerText = room.name;
+      nameEl.style.color = room.color;
+      
+      const missionBox = document.getElementById('mission-box');
+      missionBox.style.borderLeftColor = room.color;
+      document.getElementById('mission-title').style.color = room.color;
+      document.getElementById('room-mission').innerText = room.mission;
+
+      renderHints();
+      renderInteractionArea();
+      startTimer();
+    }
+
+    function renderHints() {
+      const room = ROOMS[ri];
+      const cont = document.getElementById('hints-container');
+      let html = '';
+      room.hints.forEach((h, i) => {
+        if(i < hints) {
+          html += `<div class="au" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:11px; padding:9px 12px; margin-bottom:6px; font-size:13px; line-height:1.65; color:rgba(255,255,255,0.82);">💡 ${h}</div>`;
+        } else if(i === hints && !solved && !isTimeOver) {
+          html += `<button class="btn" onclick="showHint(${i+1})" style="width:100%; padding:10px 12px; border-radius:11px; margin-bottom:6px; border:1px dashed rgba(255,255,255,0.15); background:transparent; color:rgba(255,255,255,0.44); font-size:13px; text-align:left; display:flex; align-items:center; gap:7px;">🔍 힌트 ${i+1} 보기</button>`;
+        }
+      });
+      cont.innerHTML = html;
+    }
+
+    function showHint(count) {
+      hints = count;
+      renderHints();
+    }
+
+    function renderInteractionArea(valErr = false) {
+      const room = ROOMS[ri];
+      const rgb = hexToRgb(room.color);
+      const cont = document.getElementById('interaction-area');
+      const step1Cont = document.getElementById('step1-correct');
+      
+      // Step1 통과 텍스트
+      if(room.type === 'two_step' && s1ok && !solved) {
+        step1Cont.style.display = 'block';
+        step1Cont.style.borderColor = `rgba(${rgb},0.38)`;
+        step1Cont.innerText = `✅ ${room.step1Correct}`;
+      } else {
+        step1Cont.style.display = 'none';
+      }
+
+      if(isTimeOver && !solved) {
+        cont.innerHTML = `
+          <div class="ap" style="background:rgba(255,71,87,0.1); border:1px solid #ff4757; border-radius:18px; padding:18px; margin-bottom:10px; text-align:center;">
+            <div style="font-size:34px; margin-bottom:10px;">⏰</div>
+            <div class="jua" style="font-size:22px; color:#ff4757; margin-bottom:5px;">시간 초과!</div>
+            <div style="font-size:13px; color:rgba(255,255,255,0.7); margin-bottom:15px;">제한 시간이 지나 게임이 멈췄습니다.</div>
+            <button class="btn jua" onclick="retryRoom()" style="padding:11px 22px; border-radius:12px; border:none; background:#ff4757; color:#fff; font-size:16px;">다시 도전하기</button>
+          </div>
+        `;
+        return;
+      }
+
+      if(solved) {
+        let btnText = ri < ROOMS.length - 1 ? "➡️ 다음 방으로" : "🔑 최후의 관문으로!";
+        cont.innerHTML = `
+          <div class="ap" style="background:rgba(255,255,255,0.04); border:1px solid rgba(${rgb},0.48); border-radius:18px; padding:18px; margin-bottom:10px; text-align:center;">
+            <div style="font-size:10px; color:${room.color}; text-transform:uppercase; letter-spacing:3px; margin-bottom:6px;">✨ 조각 ${ri+1} 획득!</div>
+            <div class="jua" style="font-size:${room.piece>999?36:room.piece>99?44:58}px; color:${room.color}; line-height:1; margin-bottom:4px;">${room.piece}</div>
+            <div style="font-size:11px; color:rgba(255,255,255,0.38);">이 숫자를 기억해!</div>
+          </div>
+          <button class="btn jua" onclick="nextRoom()" style="width:100%; padding:17px; border-radius:16px; border:none; background:linear-gradient(135deg,#f5c842,#ff9a3c); color:#1a0a00; font-size:18px; box-shadow:0 4px 20px rgba(245,200,66,0.35);">${btnText}</button>
+        `;
+        return;
+      }
+
+      // 입력창 상태
+      let labelText = room.type === 'two_step' ? (step === 1 ? room.step1Label : room.step2Label) : room.label;
+      let shakeClass = valErr ? "as" : "";
+      let borderCol = valErr ? "#ff4757" : `rgba(${rgb},0.38)`;
+      let errMsg = valErr ? `<div style="font-size:12px; color:#ff4757; margin-top:5px;">틀렸어! 다시 생각해봐. 🤔</div>` : '';
+
+      cont.innerHTML = `
+        <div style="margin-bottom:10px;">
+          <div style="font-size:10px; color:rgba(255,255,255,0.35); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:6px;">${labelText}</div>
+          <div class="${shakeClass}" style="display:flex; gap:8px;">
+            <input id="answer-input" type="text" placeholder="정답 입력..." onkeydown="if(event.key==='Enter') submitAnswer()" style="flex:1; padding:11px 13px; border-radius:12px; background:rgba(0,0,0,0.28); border:1px solid ${borderCol}; color:#fff; font-size:15px; font-family:'Noto Sans KR',sans-serif;">
+            <button class="btn" onclick="submitAnswer()" style="padding:11px 16px; border-radius:12px; border:none; background:${room.color}; color:#fff; font-size:15px; font-weight:600; box-shadow:0 3px 12px ${room.glow};">확인</button>
+          </div>
+          ${errMsg}
+        </div>
+      `;
+      // 애니메이션 후 포커스 유지 처리
+      if(valErr) {
+        setTimeout(() => { renderInteractionArea(false); }, 800);
+      } else {
+        setTimeout(()=> {
+          const inp = document.getElementById('answer-input');
+          if(inp) inp.focus();
+        }, 50);
+      }
+    }
+
+    // === 액션 함수 ===
+    function startGame() {
+      ri = 0;
+      pieces = [];
+      resetRoomState();
+      switchScreen('room');
+      renderRoom();
+    }
+
+    function resetRoomState() {
+      hints = 0; step = 1; s1ok = false; solved = false; isTimeOver = false; sec = 300;
+    }
+
+    function retryRoom() {
+      resetRoomState();
+      renderHints();
+      renderInteractionArea();
+      startTimer();
+    }
+
+    function submitAnswer() {
+      const inp = document.getElementById('answer-input');
+      if(!inp) return;
+      const v = inp.value.trim();
+      if(!v) return;
+      
+      const room = ROOMS[ri];
+      if(room.type === 'two_step') {
+        if(step === 1) {
+          if(v === room.step1Answer) { s1ok = true; step = 2; renderInteractionArea(); }
+          else renderInteractionArea(true);
+        } else {
+          if(v === room.step2Answer) { solved = true; clearInterval(timerInterval); renderHints(); renderInteractionArea(); }
+          else renderInteractionArea(true);
+        }
+      } else {
+        if(v === room.answer) { solved = true; clearInterval(timerInterval); renderHints(); renderInteractionArea(); }
+        else renderInteractionArea(true);
+      }
+    }
+
+    function nextRoom() {
+      pieces.push(ROOMS[ri].piece);
+      if(ri < ROOMS.length - 1) {
+        ri++;
+        resetRoomState();
+        renderRoom();
+      } else {
+        initPasswordScreen();
+      }
+    }
+
+    // === 패스워드 스크린 ===
+    function initPasswordScreen() {
+      pin = "";
+      renderPinUI();
+      renderKeypad();
+      switchScreen('password');
+    }
+
+    function renderPinUI(isErr = false) {
+      const cont = document.getElementById('pin-dots');
+      let html = '';
+      for(let i=0; i<6; i++) {
+        let active = i < pin.length;
+        let col = active ? (isErr ? "#ff4757" : "#f5c842") : "rgba(255,255,255,0.2)";
+        let bg = active ? col : "transparent";
+        let shadow = active && !isErr ? "0 0 9px rgba(245,200,66,0.45)" : "none";
+        html += `<div style="width:13px; height:13px; border-radius:50%; transition:all .15s; border:2px solid ${col}; background:${bg}; box-shadow:${shadow};"></div>`;
+      }
+      cont.innerHTML = html;
+      if(isErr) {
+        cont.classList.add('as');
+        setTimeout(() => {
+          cont.classList.remove('as');
+          pin = "";
+          renderPinUI();
+          renderKeypad();
+        }, 850);
+      }
+    }
+
+    function renderKeypad() {
+      const keys = ["1","2","3","4","5","6","7","8","9","del","0","enter"];
+      const cont = document.getElementById('keypad');
+      let html = '';
+      keys.forEach(k => {
+        const isE = k === "enter", isD = k === "del";
+        const ready = isE && pin.length === 6;
+        const disabledStr = (isE && pin.length < 6) ? 'disabled="true"' : '';
+        const opac = (isE && pin.length < 6) ? '0.28' : '1';
+        const cur = (isE && pin.length < 6) ? 'not-allowed' : 'pointer';
+        const bg = ready ? "linear-gradient(135deg,#f5c842,#ff9a3c)" : isE ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.06)";
+        const col = ready ? "#1a0a00" : isD ? "rgba(255,255,255,0.5)" : "#fff";
+        const font = isE ? "'Jua',sans-serif" : "inherit";
+        const fsize = isD ? 16 : isE ? 13 : 20;
+        const fweight = isD ? 400 : 500;
+        const shdw = ready ? "0 4px 16px rgba(245,200,66,0.32)" : "none";
+        const border = isE ? "none" : "1px solid rgba(255,255,255,0.09)";
+        const text = isD ? "⌫" : isE ? "확인" : k;
+        
+        html += `<button class="btn" ${disabledStr} onclick="handleKey('${k}')" style="height:54px; border-radius:12px; border:${border}; background:${bg}; color:${col}; font-family:${font}; font-size:${fsize}px; font-weight:${fweight}; cursor:${cur}; opacity:${opac}; box-shadow:${shdw}; transition:all .13s;">${text}</button>`;
+      });
+      cont.innerHTML = html;
+    }
+
+    function handleKey(k) {
+      if(k === 'del') {
+        pin = pin.slice(0, -1);
+      } else if (k === 'enter') {
+        if(pin === PASSWORD) { switchScreen('success'); }
+        else { renderPinUI(true); return; }
+      } else {
+        if(pin.length < 6) pin += k;
+      }
+      renderPinUI();
+      renderKeypad();
+    }
+
+    function goToStart() {
+      switchScreen('start');
+    }
+
+    // 실행
+    window.onload = () => {
+      initStartScreen();
+    };
+  </script>
+</body>
+</html>
